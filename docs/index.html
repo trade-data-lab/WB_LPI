@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="세계은행 LPI와 LPI 2.0의 국가별 물류 연결성, 체류시간, 설문 점수를 비교합니다.">
+  <meta name="theme-color" content="#102c29">
+  <title>세계은행 물류성과 대시보드 · WB LPI</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./dashboard.js"></script>
+</head>
+<body>
+  <a class="skip" href="#dashboard">데이터로 이동</a>
+  <header class="masthead">
+    <div class="shell">
+      <div class="topline">
+        <span class="brand"><span class="brand-mark" aria-hidden="true"></span> WORLD BANK LPI</span>
+        <a href="https://github.com/trade-data-lab/WB_LPI">GitHub 저장소 ↗</a>
+      </div>
+      <div class="hero">
+        <h1>세계은행 물류성과 대시보드</h1>
+        <p>국가별 국제 운송 연결성, 화물 처리 시간과 과거 물류 설문 점수를 비교합니다.</p>
+      </div>
+      <nav aria-label="자료 선택" class="nav">
+        <a href="#tracking" data-tab="tracking">LPI 2.0 <span>운송 추적</span></a>
+        <a href="#survey" data-tab="survey">설문형 LPI <span>2007–2023</span></a>
+        <a href="#sources" data-tab="sources">출처와 해석</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell" id="dashboard">
+    <section id="explore" aria-labelledby="dataset-title">
+      <div class="section-head">
+        <div>
+          <h2 id="dataset-title" tabindex="-1">LPI 2.0</h2>
+          <p id="dataset-description"></p>
+        </div>
+        <div class="dataset-scope" id="scope" aria-live="polite"></div>
+      </div>
+      <p role="status" class="status" id="status">데이터를 불러오는 중입니다.</p>
+      <div id="controls-and-results" hidden>
+        <section class="filters" aria-label="지표 필터">
+          <label>기준 연도<select id="year"></select></label>
+          <label>지표<select id="indicator"></select></label>
+          <label id="variant-field">세부 통계<select id="variant"></select></label>
+          <button class="button secondary" id="slice-csv" type="button">선택 지표 CSV</button>
+        </section>
+        <p class="definition" id="definition"></p>
+
+        <div class="metrics" aria-label="선택 지표 요약" aria-live="polite">
+          <div><span>관측 경제권</span><strong id="metric-count">—</strong></div>
+          <div><span>중앙값</span><strong id="metric-median">—</strong></div>
+          <div><span>평균</span><strong id="metric-mean">—</strong></div>
+          <div><span>최소–최대</span><strong id="metric-range">—</strong></div>
+        </div>
+
+        <div class="grid">
+          <section class="card" aria-labelledby="top-title">
+            <div class="card-head">
+              <h3 id="top-title">지표 상위 경제권</h3>
+              <p id="ranking-direction"></p>
+            </div>
+            <div id="bars" class="bars"></div>
+          </section>
+          <section class="card" aria-labelledby="distribution-title">
+            <div class="card-head">
+              <h3 id="distribution-title">경제권 간 분포</h3>
+              <p id="distribution-caption"></p>
+            </div>
+            <div id="histogram" class="histogram" role="img"></div>
+            <div class="distribution-scale" id="distribution-scale" aria-hidden="true"></div>
+            <dl class="quartiles" id="quartiles"></dl>
+          </section>
+        </div>
+
+        <section class="card compare" aria-labelledby="compare-title">
+          <div class="card-head">
+            <h3 id="compare-title">경제권 비교</h3>
+            <p id="compare-caption"></p>
+          </div>
+          <div class="compare-controls">
+            <label>기준 경제권<select id="country-a"></select></label>
+            <label>비교 경제권<select id="country-b"></select></label>
+          </div>
+          <div class="table-wrap"><table id="compare-table"></table></div>
+        </section>
+
+        <section class="card results" aria-labelledby="observations-title">
+          <div class="table-head">
+            <div>
+              <h3 id="observations-title">경제권별 관측값</h3>
+              <p id="change-caption"></p>
+            </div>
+            <label class="search-label">경제권 검색<input id="country-search" type="search" placeholder="이름 또는 코드" autocomplete="off"></label>
+          </div>
+          <div class="table-wrap"><table id="observation-table"></table></div>
+          <div class="pagination">
+            <span id="page-summary" role="status"></span>
+            <div>
+              <button type="button" class="button secondary" id="previous-page">이전</button>
+              <button type="button" class="button secondary" id="next-page">다음</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="sources" hidden aria-labelledby="sources-title">
+      <div class="section-head">
+        <div>
+          <h2 id="sources-title" tabindex="-1">출처와 해석</h2>
+          <p>지표 정의, 통계 산식과 원본에 접근할 수 있습니다.</p>
+        </div>
+      </div>
+      <div class="grid source-grid">
+        <section class="card" aria-labelledby="tracking-source-title">
+          <h3 id="tracking-source-title">LPI 2.0 · 운송 추적</h3>
+          <p>2023–2024년 해운·항공·우편의 운송 기록을 집계한 21개 지표입니다. 핵심 6개는 각 운송수단의 직결 상대 경제권 수와 수입 처리 시간을 보여줍니다. 보조 15개에는 환적, 항만 체류, 내륙국 운송 회랑, 전자상거래 우편이 포함됩니다.</p>
+          <p>중앙값이 비슷해도 체류시간의 산포가 크면 납기 예측이 어렵습니다. 해상 연결성이 높은 경제권에서 수입 체류시간도 길다면 항만 하역, 검사, 통관, 반출의 각 단계를 살펴볼 수 있습니다.</p>
+          <ul>
+            <li><a href="https://data360.worldbank.org/en/dataset/WB_LPI_20">World Bank Data360 · WB_LPI_20 ↗</a></li>
+            <li><a href="https://lpi.worldbank.org/en/about/methodology">세계은행 지표 정의 ↗</a></li>
+            <li><a href="https://reproducibility.worldbank.org/catalog/514">2025년판 재현 패키지 및 데이터 접근 범위 ↗</a></li>
+          </ul>
+          <button class="button secondary raw-csv" type="button" data-dataset="tracking" disabled>전체 관측값 CSV</button>
+        </section>
+        <section class="card" aria-labelledby="survey-source-title">
+          <h3 id="survey-source-title">설문형 LPI · 과거 판본</h3>
+          <p>국제 물류 종사자가 통관, 인프라, 국제운송 주선, 물류 서비스, 추적, 정시성을 1–5점으로 평가했습니다. 조사 판본은 2007, 2010, 2012, 2014, 2016, 2018, 2023년입니다.</p>
+          <p>종합점수는 주성분분석으로 산출됩니다. 순위를 비교할 때는 점수 차이와 신뢰구간을 함께 살펴보세요. 두 LPI의 2023년 자료는 서로 다른 측정값입니다.</p>
+          <ul>
+            <li><a href="https://data360.worldbank.org/en/dataset/WB_LPI">World Bank Data360 · WB_LPI ↗</a></li>
+            <li><a href="https://datacatalog.worldbank.org/search/dataset/0038649/logistics-performance-index">세계은행 데이터 카탈로그 및 일괄 다운로드 ↗</a></li>
+            <li><a href="https://lpi.worldbank.org/sites/default/files/2023-04/LPI_2023_report.pdf#page=46">2023 보고서 부록 1 · 공식 순위 및 신뢰구간 ↗</a></li>
+          </ul>
+          <button class="button secondary raw-csv" type="button" data-dataset="survey" disabled>전체 관측값 CSV</button>
+        </section>
+      </div>
+      <div class="card methods">
+        <h3>집계 기준</h3>
+        <p>선택한 연도·지표·세부 통계에서 값이 공개된 경제권을 집계합니다. 평균, 중앙값과 사분위수는 경제권별 동일 가중치로 산출합니다. 선택 표에는 집계에 사용된 관측값이 표시되며, 직전 공개 연도와 동시에 관측된 경제권에 한해 차이를 계산합니다.</p>
+        <p>표의 순위는 선택 지표의 관측값 순서입니다. 2023년 설문 보고서의 공식 순위와 신뢰구간은 저장소의 부록 자료에서 확인할 수 있습니다. 기초통계에 사용한 데이터의 경제권 범위는 지표마다 달라집니다.</p>
+        <a href="https://github.com/trade-data-lab/WB_LPI/tree/main/docs/data">저장소 데이터 파일 ↗</a>
+      </div>
+      <div class="card methods">
+        <h3>데이터에서 확인한 결과</h3>
+        <ul class="findings">
+          <li><strong>연결성과 체류시간.</strong> 2024년 한국과 싱가포르의 해상 직결 상대 경제권 수는 각각 82개와 83개였습니다. 해상 수입 컨테이너의 체류시간 중앙값은 한국 4.1일, 싱가포르 1.2일이었습니다.</li>
+          <li><strong>비교 표본.</strong> 해상 수입 체류시간의 경제권별 중앙값은 2023년 4.3일(162개), 2024년 4.4일(163개)입니다. 두 해 모두 관측된 162개 경제권을 기준으로 전년 차이의 중앙값은 0.0일입니다.</li>
+          <li><strong>설문으로 본 한국의 강점과 개선 분야.</strong> 2023년 한국의 물류 인프라는 4.1점, 경쟁력 있는 운임의 국제운송 주선은 3.4점이었습니다. 설문 점수는 이용자가 평가한 서비스의 차이를 보여줍니다.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shell footer">
+    <span>자료 출처 · World Bank, Logistics Performance Index and Logistics Performance Indicators 2.0</span>
+    <a href="https://creativecommons.org/licenses/by/4.0/">Data360 자료 · CC BY 4.0 ↗</a>
+  </footer>
+  <noscript><p class="shell status">이 대시보드에서 데이터를 조회하려면 JavaScript를 활성화하세요.</p></noscript>
+</body>
+</html>
