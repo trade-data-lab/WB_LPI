@@ -1,3 +1,5 @@
+import { mountWorldMap } from './world-map.js?v=1';
+
 const datasets = {
   tracking: {
     id: 'WB_LPI_20', title: 'LPI 2.0 · 운송 추적', year: 2024, indicator: 'CT_DT_M',
@@ -67,6 +69,17 @@ let page = 0;
 let activeRows = [];
 const countryPreferences = {'country-a': 'KOR', 'country-b': 'JPN'};
 const cache = new Map();
+const rawCache = new Map();
+const worldMap = mountWorldMap({
+  fetchGeometry: () => readJson('world-map'),
+  countryName, number, delta,
+  onSelect(code) {
+    const selector = $('country-a');
+    if (![...selector.options].some(option => option.value === code)) return;
+    selector.value = code;
+    selector.dispatchEvent(new Event('change'));
+  },
+});
 
 function element(tag, value, className) {
   const node = document.createElement(tag);
@@ -82,14 +95,30 @@ function countryName(code, locale = 'ko') {
   return (locale === 'en' ? area?.name : null) || (iso2 && (locale === 'ko' ? namesKo : namesEn).of(iso2)) || area?.name || code;
 }
 
-async function readJson(path) {
-  const response = await fetch(`./data/${path}.json`);
+async function readJson(path, timeout = 18000) {
+  const response = await fetch(`./data/${path}.json`, { cache: 'no-cache', signal: AbortSignal.timeout(timeout) });
   if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
   return response.json();
 }
 
+function getRawData(tab) {
+  if (!rawCache.has(tab)) {
+    rawCache.set(tab, readJson(datasets[tab].id, 40000).catch(error => {
+      rawCache.delete(tab);
+      throw error;
+    }));
+  }
+  return rawCache.get(tab);
+}
+
 async function loadDataset(tab) {
-  const result = await readJson(datasets[tab].id);
+  const id = datasets[tab].id;
+  const view = readJson(`${id}-view`).catch(() => null);
+  await startup;
+  const compact = await view;
+  const expectedHash = manifest[id]?.sha256;
+  const valid = compact?.fields?.length && compact?.rows?.length && (!expectedHash || compact.sourceSha256 === expectedHash);
+  const result = valid ? compact : await getRawData(tab);
   if (!result.fields?.length || !result.rows?.length) throw new Error('빈 데이터 스냅숏');
   const fields = Object.fromEntries(result.fields.map((field, index) => [field, index]));
   const byIndicator = new Map();
@@ -115,7 +144,7 @@ async function loadDataset(tab) {
     observations.set(code, value);
   }
   const years = [...new Set([...byIndicator.values()].flatMap(variants => [...variants.values()].flatMap(entry => [...entry.years.keys()])))].sort((a,b) => b-a);
-  return {raw: result, byIndicator, codes, years};
+  return {byIndicator, codes, years};
 }
 
 function options(select, entries, preferred) {
@@ -239,6 +268,19 @@ function drawDistribution(sorted, unit) {
   }));
 }
 
+function mapScales(years, surveyScale) {
+  const releases = [...years].sort(([a], [b]) => a - b);
+  const all = releases.flatMap(([, values]) => [...values.values()]);
+  let changeExtent = 0;
+  for (let i = 1; i < releases.length; i++) {
+    const previous = releases[i - 1][1];
+    for (const [code, value] of releases[i][1]) {
+      if (previous.has(code)) changeExtent = Math.max(changeExtent, Math.abs(value - previous.get(code)));
+    }
+  }
+  return {domain: surveyScale ? [1, 5] : [Math.min(...all), Math.max(...all)], changeExtent};
+}
+
 function updateAnalysis() {
   const {entry, variant, id, year, unit, label, description, isRank} = selection();
   const scale = mode === 'survey' && !isRank && variant !== 'WB_LPI_CI' ? 5 : null;
@@ -274,6 +316,12 @@ function updateAnalysis() {
   const preferredB = countryPreferences['country-b'];
   const alternativeB = countryOptions.find(([code]) => code !== selectA.value)?.[0];
   options(selectB, countryOptions, available.has(preferredB) ? preferredB : alternativeB);
+  const mapLabel = variant === '_Z' ? label : `${label} · ${statistics[variant] || variant}`;
+  worldMap.show({
+    ...mapScales(entry.years, scale), year, previousYear: previous, unit, label: mapLabel, values,
+    changes: new Map(rows.filter(row => Number.isFinite(row.change)).map(row => [row.code, row.change])),
+    selected: selectA.value,
+  });
   page = 0;
   drawCompare();
   drawTable();
@@ -367,6 +415,7 @@ async function navigate(moveFocus = false) {
   }
   $('explore').hidden = mode === 'sources';
   $('sources').hidden = mode !== 'sources';
+  $('survey-questionnaires').hidden = mode !== 'survey';
   if (mode === 'sources') {
     if (moveFocus) $('sources-title').focus();
     return;
@@ -375,7 +424,9 @@ async function navigate(moveFocus = false) {
   $('dataset-title').textContent = config.title;
   $('dataset-description').textContent = config.description;
   $('status').hidden = false;
-  $('status').textContent = '데이터를 불러오는 중입니다.';
+  $('retry-data').hidden = true;
+  $('data-fallback').hidden = true;
+  $('load-message').textContent = '데이터를 불러오는 중입니다.';
   $('scope').textContent = '';
   $('controls-and-results').hidden = true;
   try {
@@ -388,10 +439,9 @@ async function navigate(moveFocus = false) {
     if (date) $('scope').title = `World Bank Data360 수집일 ${date}`;
   } catch (error) {
     if (sequence !== navigation) return;
-    $('status').textContent = '데이터를 불러올 수 없습니다. ';
-    const source = element('a', 'GitHub 데이터 파일 확인 ↗');
-    source.href = 'https://github.com/trade-data-lab/WB_LPI/tree/main/docs/data';
-    $('status').append(source);
+    $('load-message').textContent = '데이터를 불러올 수 없습니다.';
+    $('retry-data').hidden = false;
+    $('data-fallback').hidden = false;
     console.error(error);
   }
   if (moveFocus) $('dataset-title').focus();
@@ -400,10 +450,12 @@ async function navigate(moveFocus = false) {
 $('indicator').addEventListener('change', () => { populateVariants(); populateYears(); updateAnalysis(); });
 $('variant').addEventListener('change', () => { populateYears(); updateAnalysis(); });
 $('year').addEventListener('change', updateAnalysis);
+$('retry-data').addEventListener('click', () => navigate());
 for (const id of Object.keys(countryPreferences)) {
   $(id).addEventListener('change', event => {
     countryPreferences[id] = event.target.value;
     drawCompare();
+    if (id === 'country-a') worldMap.select(event.target.value);
   });
 }
 $('country-search').addEventListener('input', () => { page = 0; drawTable(); });
@@ -415,17 +467,18 @@ $('slice-csv').addEventListener('click', () => {
     activeRows.map(row => [id, variant, year, row.code, countryName(row.code, 'en'), row.value, unit, row.rank, row.change == null ? '' : Number(row.change.toFixed(9))]));
 });
 
+const startup = Promise.allSettled([readJson('world-bank-areas', 7000), readJson('manifest', 7000)]).then(([classified, version]) => {
+  if (classified.status === 'fulfilled') areas = classified.value;
+  if (version.status === 'fulfilled') manifest = version.value;
+});
 window.addEventListener('hashchange', () => navigate(true));
-const startup = await Promise.allSettled([readJson('world-bank-areas'), readJson('manifest')]);
-if (startup[0].status === 'fulfilled') areas = startup[0].value;
-if (startup[1].status === 'fulfilled') manifest = startup[1].value;
 for (const button of document.querySelectorAll('.raw-csv')) {
   const tab = button.dataset.dataset;
   button.disabled = false;
   button.addEventListener('click', async () => {
     button.disabled = true;
     try {
-      const {raw} = await getData(tab);
+      const raw = await getRawData(tab);
       downloadCsv(`${datasets[tab].id}_World_Bank.csv`, raw.fields, raw.rows);
       button.textContent = '전체 관측값 CSV';
     } catch (error) {
