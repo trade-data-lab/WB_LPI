@@ -31,8 +31,8 @@ jobs:
         if: always()
         run: |
           url='https://trade-data-lab.github.io/WB_LPI/'
-          response=$(curl --location --silent --show-error --max-time 25 --output /tmp/wb-lpi-pages.html --write-out '%{http_code}' "$url")
+          response=$(curl --location --silent --show-error --fail --max-time 25 --output /tmp/wb-lpi-pages.html --write-out '%{http_code}' "$url")
           echo "GitHub Pages HTTP status: $response"
-          if [ "$response" = 200 ] && rg -q '세계은행 물류성과 대시보드' /tmp/wb-lpi-pages.html; then
-            curl --location --silent --show-error --fail --max-time 25 "${url}data/manifest.json" | python3 -c 'import json, sys; data = json.load(sys.stdin); print({key: info["rows"] for key, info in data.items()})'
-          fi
+          grep -Fq '세계은행 물류성과 대시보드' /tmp/wb-lpi-pages.html
+          curl --location --silent --show-error --fail --max-time 25 "${url}data/manifest.json" | python3 -c 'import json, sys; data = json.load(sys.stdin); print({key: info["rows"] for key, info in data.items()})'
+          node scripts/check_dashboard.cjs "$url"

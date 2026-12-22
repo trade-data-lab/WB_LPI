@@ -11,6 +11,13 @@ async function main() {
     page.on('console', event => { if (event.type() === 'error') errors.push(event.text()); });
     const waitForData = () => page.locator('#controls-and-results').waitFor({state: 'visible', timeout: 10000});
     const value = selector => page.locator(selector).innerText();
+    const switchTab = async tab => {
+      const link = `[data-tab="${tab}"]`;
+      await page.locator(link).click();
+      await page.locator(`${link}[aria-current="page"]`).waitFor({state: 'visible'});
+      if (tab === 'sources') await page.locator('#sources').waitFor({state: 'visible'});
+      else await waitForData();
+    };
 
     await page.goto(process.argv[2] || 'http://127.0.0.1:8765/');
     await waitForData();
@@ -43,8 +50,7 @@ async function main() {
       }
     }
 
-    await page.locator('[data-tab="survey"]').click();
-    await waitForData();
+    await switchTab('survey');
     assert.match(await value('#scope'), /2007–2023 · 171개 경제권 · 7개 지표/);
     assert.match(await value('#metric-count'), /139/);
     assert.match(await value('#metric-median'), /^2\.9/);
@@ -54,7 +60,7 @@ async function main() {
     await page.locator('#variant').selectOption('WB_LPI_SC_LB');
     assert.notEqual(await page.locator('#year').inputValue(), '2023');
 
-    await page.locator('[data-tab="sources"]').click();
+    await switchTab('sources');
     const full = page.waitForEvent('download');
     await page.locator('[data-dataset="survey"]').click();
     const raw = await full;
@@ -64,8 +70,7 @@ async function main() {
     assert.equal(csv.split('\r\n').length, 32305);
 
     await page.setViewportSize({width: 390, height: 844});
-    await page.locator('[data-tab="tracking"]').click();
-    await waitForData();
+    await switchTab('tracking');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
     assert.deepEqual(errors, []);
     console.log('Dashboard verified with the full snapshots: tracking, survey, all 21 tracking indicators, CSV, search and mobile.');
