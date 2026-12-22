@@ -1,0 +1,42 @@
+name: Snapshot World Bank LPI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/collect.py
+      - .github/workflows/collect.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: world-bank-lpi-snapshot
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - name: Download and validate public data
+        id: snapshot
+        continue-on-error: true
+        run: python3 scripts/collect.py
+      - name: Commit snapshots that passed validation
+        run: |
+          git add --all
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Refresh World Bank LPI snapshots'
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+      - name: Report incomplete collection
+        if: steps.snapshot.outcome == 'failure'
+        run: exit 1
