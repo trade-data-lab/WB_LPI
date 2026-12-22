@@ -40,3 +40,41 @@ jobs:
           cmp -s /tmp/wb-lpi-pages.html docs/index.html
           curl --location --silent --show-error --fail --max-time 25 "${url}data/manifest.json" | python3 -c 'import json, sys; data = json.load(sys.stdin); print({key: info["rows"] for key, info in data.items()})'
           node scripts/check_dashboard.cjs "${url}?verify=${GITHUB_SHA}"
+
+  questionnaire-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify response labels in the World Bank questionnaire scans
+        run: |
+          work=$(mktemp -d)
+          curl --location --silent --show-error --fail --retry 2 --max-time 30 'https://lpi.worldbank.org/content/dam/sites/data/lpi/documents/LPI-2022-Survey.pdf' --output "$work/survey.pdf"
+          if ! command -v tesseract >/dev/null || ! command -v pdftoppm >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq poppler-utils tesseract-ocr
+          fi
+          pdfinfo "$work/survey.pdf" | awk '/^Pages:/ { print }'
+          pdftoppm -gray -scale-to 2400 -png "$work/survey.pdf" "$work/page"
+          for page in "$work"/page-*.png; do
+            tesseract "$page" "${page%.png}" --psm 11 2>/dev/null
+          done
+          python3 - "$work" <<'PY'
+          import pathlib
+          import re
+          import sys
+          labels = [
+              "very low", "low", "average", "high", "very high",
+              "very difficult", "difficult", "easy", "very easy",
+              "hardly ever", "rarely", "sometimes", "often", "nearly always",
+              "medium", "moderate", "neutral", "neither", "somewhat", "fairly",
+              "don't know", "do not know", "not applicable",
+          ]
+          print("Label IDs", list(enumerate(labels, 1)))
+          for doc in sorted(pathlib.Path(sys.argv[1]).glob("page-*.txt")):
+              contents = " ".join(doc.read_text().casefold().replace("’", "'").split())
+              found = [i for i, word in enumerate(labels, 1)
+                       if re.search(r"\b" + re.escape(word) + r"\b", contents)]
+              topics = [topic for topic in ["clearance", "infrastructure", "competitively", "competence", "trace", "consignee"] if topic in contents]
+              print(doc.stem, "response label IDs", found, "topic markers", topics)
+          PY
+          rm -rf "$work"
