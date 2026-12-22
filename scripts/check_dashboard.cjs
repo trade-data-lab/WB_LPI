@@ -23,6 +23,7 @@ async function main() {
     const base = process.argv[2] || 'http://127.0.0.1:8765/';
     await page.goto(base);
     await waitForData();
+    assert.equal(await page.locator('#survey-question-table').isVisible(), false);
     assert.match(await value('#scope'), /2023–2024 · 224개 경제권 · 21개 지표/);
     assert.match(await value('#metric-count'), /163/);
     assert.match(await value('#metric-median'), /^4\.4/);
@@ -74,6 +75,16 @@ async function main() {
     await mapCount('지도 표시 139 / 139개 경제권');
     assert.match(await page.locator('#survey-questionnaires a').first().getAttribute('href'), /LPI-2022-Survey\.pdf$/);
     assert.match(await page.locator('#survey-questionnaires a').nth(1).getAttribute('href'), /LPI-2018-Questionnaire\.pdf$/);
+    const questions = page.locator('#survey-question-table tbody tr');
+    assert.deepEqual(await questions.locator('th[scope="row"]').allTextContents(), ['4번', '5번', '6번', '7번', '8번', '9번']);
+    assert.deepEqual(await questions.locator('code').allTextContents(), ['LPI_CTMS', 'LPI_INF', 'LPI_IS', 'LPI_LOG', 'LPI_TRC', 'LPI_TML']);
+    assert.deepEqual(await page.locator('#survey-question-table thead th').allTextContents(), ['문항', 'LPI 지표', '질문 요약', '1점', '2점', '3점', '4점', '5점']);
+    const quality = ['매우 낮음', '낮음', '보통', '높음', '매우 높음'];
+    const ease = ['매우 어려움', '어려움', '보통', '쉬움', '매우 쉬움'];
+    const frequency = ['거의 없음', '드묾', '가끔', '자주', '거의 항상'];
+    for (const [row, expected] of [quality, quality, ease, quality, quality, frequency].entries()) {
+      assert.deepEqual(await questions.nth(row).locator('td:nth-child(n+4)').allTextContents(), expected);
+    }
     await page.locator('#variant').selectOption('WB_LPI_RK');
     assert.match(await value('#compare-table'), /2023\s+17\s+13/);
     await page.locator('#variant').selectOption('WB_LPI_SC_LB');
@@ -89,6 +100,9 @@ async function main() {
     assert.equal(csv.split('\r\n').length, 32305);
 
     await page.setViewportSize({width: 390, height: 844});
+    await switchTab('survey');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    assert.equal(await page.locator('.questionnaire-table-wrap').evaluate(node => node.scrollWidth > node.clientWidth), true);
     await switchTab('tracking');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
     assert.deepEqual(errors, []);
@@ -106,6 +120,7 @@ async function main() {
     await recovery.goto(new URL('#survey', base).href);
     await recovery.locator('#retry-data').waitFor({state: 'visible'});
     assert.equal(await recovery.locator('#survey-questionnaires').isVisible(), true);
+    assert.equal(await recovery.locator('#survey-question-table').isVisible(), true);
     viewTemporarilyUnavailable = false;
     await recovery.locator('#retry-data').click();
     await recovery.locator('#controls-and-results').waitFor({state: 'visible', timeout: 10000});

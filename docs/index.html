@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#102c29">
   <title>세계은행 물류성과 대시보드 · WB LPI</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./style.css?v=world-map-1">
+  <link rel="stylesheet" href="./style.css?v=survey-questions-1">
   <script type="module" src="./dashboard.js?v=world-map-1"></script>
 </head>
 <body>
@@ -39,14 +39,73 @@
         </div>
         <div class="dataset-scope" id="scope" aria-live="polite"></div>
       </div>
-      <aside id="survey-questionnaires" class="survey-questionnaires" aria-labelledby="questionnaire-title" hidden>
-        <h3 id="questionnaire-title">세계은행 공식 설문지</h3>
+      <section id="survey-questionnaires" class="card survey-questionnaires" aria-labelledby="questionnaire-title" hidden>
+        <div class="card-head">
+          <h3 id="questionnaire-title">2022/2023년 설문 문항과 응답 기준</h3>
+          <p>응답자는 최대 8개 해외 시장을 대상으로 각 시장의 물류 성과를 평가했습니다.</p>
+        </div>
+        <p class="questionnaire-scroll-note" id="questionnaire-scroll-note">표를 좌우로 스크롤하면 1~5점 응답 기준을 확인할 수 있습니다.</p>
+        <div class="table-wrap questionnaire-table-wrap" role="region" aria-labelledby="questionnaire-title" tabindex="0">
+          <table id="survey-question-table" class="questionnaire-table" aria-label="국제 LPI 설문 4~9번 문항별 지표와 점수 기준">
+            <thead>
+              <tr>
+                <th scope="col">문항</th>
+                <th scope="col">LPI 지표</th>
+                <th scope="col">질문 요약</th>
+                <th scope="col">1점</th>
+                <th scope="col">2점</th>
+                <th scope="col">3점</th>
+                <th scope="col">4점</th>
+                <th scope="col">5점</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">4번</th>
+                <td>통관 효율성 <code>LPI_CTMS</code></td>
+                <td>세관 등 국경관리기관의 통관 절차는 얼마나 효율적입니까? 처리 속도, 절차의 간편성, 예측 가능성을 평가합니다.</td>
+                <td>매우 낮음</td><td>낮음</td><td>보통</td><td>높음</td><td>매우 높음</td>
+              </tr>
+              <tr>
+                <th scope="row">5번</th>
+                <td>무역·운송 인프라 <code>LPI_INF</code></td>
+                <td>항만, 철도, 도로, 정보기술 등 무역·운송 인프라의 품질은 어느 정도입니까?</td>
+                <td>매우 낮음</td><td>낮음</td><td>보통</td><td>높음</td><td>매우 높음</td>
+              </tr>
+              <tr>
+                <th scope="row">6번</th>
+                <td>국제운송 주선 <code>LPI_IS</code></td>
+                <td>평가 대상 시장으로 보내는 화물의 국제운송을 경쟁력 있는 운임으로 주선하기가 얼마나 쉽습니까?</td>
+                <td>매우 어려움</td><td>어려움</td><td>보통</td><td>쉬움</td><td>매우 쉬움</td>
+              </tr>
+              <tr>
+                <th scope="row">7번</th>
+                <td>물류 서비스 역량·품질 <code>LPI_LOG</code></td>
+                <td>운송사, 포워더, 관세사 등 물류 서비스 제공자의 역량과 서비스 품질은 어느 정도입니까?</td>
+                <td>매우 낮음</td><td>낮음</td><td>보통</td><td>높음</td><td>매우 높음</td>
+              </tr>
+              <tr>
+                <th scope="row">8번</th>
+                <td>화물 추적·조회 <code>LPI_TRC</code></td>
+                <td>평가 대상 시장으로 보내는 화물의 위치와 이동 상태를 얼마나 잘 추적·조회할 수 있습니까?</td>
+                <td>매우 낮음</td><td>낮음</td><td>보통</td><td>높음</td><td>매우 높음</td>
+              </tr>
+              <tr>
+                <th scope="row">9번</th>
+                <td>정시 도착 <code>LPI_TML</code></td>
+                <td>화물이 예정되거나 예상된 배송 기한 안에 수하인에게 얼마나 자주 도착합니까?</td>
+                <td>거의 없음</td><td>드묾</td><td>가끔</td><td>자주</td><td>거의 항상</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <div class="questionnaire-links">
           <a href="https://lpi.worldbank.org/content/dam/sites/data/lpi/documents/LPI-2022-Survey.pdf">2022/2023년 설문지 PDF ↗</a>
           <a href="https://lpi.worldbank.org/content/dam/sites/data/lpi/documents/LPI-2018-Questionnaire.pdf">2018년 설문지 PDF ↗</a>
           <a href="https://lpi.worldbank.org/en/resources/lpi-publications">연도별 설문지와 보고서 ↗</a>
+          <a href="https://lpi.worldbank.org/sites/default/files/2023-04/Methodology_LPI_survey.pdf#page=2">2023년 국제 LPI 산출 방법 ↗</a>
         </div>
-      </aside>
+      </section>
       <div class="status" id="status">
         <span id="load-message" role="status">데이터를 불러오는 중입니다.</span>
         <button class="button secondary" id="retry-data" type="button" hidden>다시 불러오기</button>

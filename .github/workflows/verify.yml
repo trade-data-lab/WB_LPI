@@ -45,7 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Verify response labels in the World Bank questionnaire scans
+      - name: Inspect the questionnaire radio-button labels
         run: |
           work=$(mktemp -d)
           curl --location --silent --show-error --fail --retry 2 --max-time 30 'https://lpi.worldbank.org/content/dam/sites/data/lpi/documents/LPI-2022-Survey.pdf' --output "$work/survey.pdf"
@@ -53,28 +53,31 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y -qq poppler-utils tesseract-ocr
           fi
-          pdfinfo "$work/survey.pdf" | awk '/^Pages:/ { print }'
-          pdftoppm -gray -scale-to 2400 -png "$work/survey.pdf" "$work/page"
-          for page in "$work"/page-*.png; do
-            tesseract "$page" "${page%.png}" --psm 11 2>/dev/null
+          pdfimages -list "$work/survey.pdf" | head -30
+          pdfimages -png "$work/survey.pdf" "$work/embedded"
+          pdftoppm -scale-to 3600 -png "$work/survey.pdf" "$work/page"
+          for image in "$work"/page-*.png "$work"/embedded-*.png; do
+            for mode in 3 6; do
+              tesseract "$image" "${image%.png}-psm-${mode}" --psm "$mode" 2>/dev/null
+            done
           done
           python3 - "$work" <<'PY'
           import pathlib
           import re
           import sys
-          labels = [
+          variants = (
               "very low", "low", "average", "high", "very high",
               "very difficult", "difficult", "easy", "very easy",
               "hardly ever", "rarely", "sometimes", "often", "nearly always",
               "medium", "moderate", "neutral", "neither", "somewhat", "fairly",
-              "don't know", "do not know", "not applicable",
-          ]
-          print("Label IDs", list(enumerate(labels, 1)))
-          for doc in sorted(pathlib.Path(sys.argv[1]).glob("page-*.txt")):
+              "don't know", "do not know", "not applicable", "never", "usually",
+          )
+          topics = ("clearance", "infrastructure", "competitively", "competence", "trace", "consignee")
+          print("Response label IDs use the same order as the first reader, followed by never and usually.")
+          for doc in sorted(pathlib.Path(sys.argv[1]).glob("*.txt")):
               contents = " ".join(doc.read_text().casefold().replace("’", "'").split())
-              found = [i for i, word in enumerate(labels, 1)
-                       if re.search(r"\b" + re.escape(word) + r"\b", contents)]
-              topics = [topic for topic in ["clearance", "infrastructure", "competitively", "competence", "trace", "consignee"] if topic in contents]
-              print(doc.stem, "response label IDs", found, "topic markers", topics)
+              matches = [i for i, label in enumerate(variants, 1) if re.search(r"\b" + re.escape(label) + r"\b", contents)]
+              relevant = [topic for topic in topics if topic in contents]
+              print(doc.stem, "characters", len(contents), "response label IDs", matches, "topics", relevant)
           PY
           rm -rf "$work"
