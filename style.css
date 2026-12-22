@@ -34,7 +34,7 @@ button, select, input { font: inherit; }
 .brand { display: inline-flex; align-items: center; gap: 12px; font-size: .85rem; font-weight: 720; letter-spacing: .14em; }
 .brand-mark { width: 12px; height: 12px; border: 3px solid #a9edcf; border-radius: 2px; transform: rotate(45deg); }
 .hero { padding: clamp(36px, 6vw, 66px) 0 clamp(31px, 5vw, 52px); }
-.hero h1 { font-size: clamp(1.9rem, 4.65vw, 3.5rem); font-weight: 740; line-height: 1.18; letter-spacing: -.062em; margin: 0 0 16px; }
+.hero h1 { font-size: clamp(1.5rem, 3.4vw, 2.65rem); font-weight: 740; line-height: 1.18; letter-spacing: -.035em; text-wrap: balance; margin: 0 0 16px; }
 .hero p { margin: 0; color: #c0d6ce; font-size: clamp(.94rem, 1.6vw, 1.08rem); line-height: 1.65; }
 .nav { display: flex; gap: clamp(14px, 3vw, 35px); align-items: stretch; }
 .nav a { color: #d4e2dc; padding: 13px 0 14px; border-bottom: 3px solid transparent; white-space: nowrap; font-size: .95rem; font-weight: 640; text-decoration: none; }
