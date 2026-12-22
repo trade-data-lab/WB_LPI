@@ -23,6 +23,13 @@ async function main() {
     const base = process.argv[2] || 'http://127.0.0.1:8765/';
     await page.goto(base);
     await waitForData();
+    assert.equal((await value('.brand')).trim(), 'WB LPI');
+    assert.equal(await value('.hero h1'), '[WORLD BANK] Logistics Performance Index');
+    assert.equal(await page.title(), '[WORLD BANK] Logistics Performance Index');
+    const headlineSize = await page.locator('.hero h1').evaluate(heading => (
+      parseFloat(getComputedStyle(heading).fontSize) / parseFloat(getComputedStyle(document.documentElement).fontSize)
+    ));
+    assert.ok(headlineSize < 3.5, 'The desktop title fits below the previous font-size cap');
     assert.equal(await page.locator('#survey-question-table').isVisible(), false);
     assert.match(await value('#scope'), /2023–2024 · 224개 경제권 · 21개 지표/);
     assert.match(await value('#metric-count'), /163/);
