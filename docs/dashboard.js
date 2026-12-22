@@ -65,6 +65,7 @@ let mode = 'tracking';
 let current;
 let page = 0;
 let activeRows = [];
+const countryPreferences = {'country-a': 'KOR', 'country-b': 'JPN'};
 const cache = new Map();
 
 function element(tag, value, className) {
@@ -269,8 +270,8 @@ function updateAnalysis() {
   const countryOptions = [...available].sort((a,b) => countryName(a).localeCompare(countryName(b), 'ko')).map(code => [code, `${countryName(code)} (${code})`]);
   const selectA = $('country-a');
   const selectB = $('country-b');
-  options(selectA, countryOptions, selectA.value || 'KOR');
-  const preferredB = selectB.value || 'JPN';
+  options(selectA, countryOptions, countryPreferences['country-a']);
+  const preferredB = countryPreferences['country-b'];
   const alternativeB = countryOptions.find(([code]) => code !== selectA.value)?.[0];
   options(selectB, countryOptions, available.has(preferredB) ? preferredB : alternativeB);
   page = 0;
@@ -399,7 +400,12 @@ async function navigate(moveFocus = false) {
 $('indicator').addEventListener('change', () => { populateVariants(); populateYears(); updateAnalysis(); });
 $('variant').addEventListener('change', () => { populateYears(); updateAnalysis(); });
 $('year').addEventListener('change', updateAnalysis);
-for (const id of ['country-a','country-b']) $(id).addEventListener('change', drawCompare);
+for (const id of Object.keys(countryPreferences)) {
+  $(id).addEventListener('change', event => {
+    countryPreferences[id] = event.target.value;
+    drawCompare();
+  });
+}
 $('country-search').addEventListener('input', () => { page = 0; drawTable(); });
 $('next-page').addEventListener('click', () => { page++; drawTable(); });
 $('previous-page').addEventListener('click', () => { page--; drawTable(); });
