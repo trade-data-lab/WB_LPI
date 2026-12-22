@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#102c29">
   <title>세계은행 물류성과 대시보드 · WB LPI</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./dashboard.js"></script>
+  <link rel="stylesheet" href="./style.css?v=world-map-1">
+  <script type="module" src="./dashboard.js?v=world-map-1"></script>
 </head>
 <body>
   <a class="skip" href="#dashboard">데이터로 이동</a>
@@ -39,7 +39,19 @@
         </div>
         <div class="dataset-scope" id="scope" aria-live="polite"></div>
       </div>
-      <p role="status" class="status" id="status">데이터를 불러오는 중입니다.</p>
+      <aside id="survey-questionnaires" class="survey-questionnaires" aria-labelledby="questionnaire-title" hidden>
+        <h3 id="questionnaire-title">세계은행 공식 설문지</h3>
+        <div class="questionnaire-links">
+          <a href="https://lpi.worldbank.org/content/dam/sites/data/lpi/documents/LPI-2022-Survey.pdf">2022/2023년 설문지 PDF ↗</a>
+          <a href="https://lpi.worldbank.org/content/dam/sites/data/lpi/documents/LPI-2018-Questionnaire.pdf">2018년 설문지 PDF ↗</a>
+          <a href="https://lpi.worldbank.org/en/resources/lpi-publications">연도별 설문지와 보고서 ↗</a>
+        </div>
+      </aside>
+      <div class="status" id="status">
+        <span id="load-message" role="status">데이터를 불러오는 중입니다.</span>
+        <button class="button secondary" id="retry-data" type="button" hidden>다시 불러오기</button>
+        <a href="https://github.com/trade-data-lab/WB_LPI/tree/main/docs/data" id="data-fallback" hidden>저장소 자료 ↗</a>
+      </div>
       <div id="controls-and-results" hidden>
         <section class="filters" aria-label="지표 필터">
           <label>기준 연도<select id="year"></select></label>
@@ -55,6 +67,36 @@
           <div><span>평균</span><strong id="metric-mean">—</strong></div>
           <div><span>최소–최대</span><strong id="metric-range">—</strong></div>
         </div>
+
+        <figure class="card map-card" aria-labelledby="map-title">
+          <div class="map-head">
+            <div class="card-head">
+              <h3 id="map-title">세계 지도</h3>
+              <p id="map-indicator"></p>
+            </div>
+            <div class="map-switch" role="group" aria-label="세계 지도 표시 방식">
+              <button type="button" id="map-observations" aria-pressed="true" aria-controls="map-stage">관측값</button>
+              <button type="button" id="map-changes" aria-pressed="false" aria-controls="map-stage">공개 연도 간 변화</button>
+            </div>
+          </div>
+          <div class="map-stage" id="map-stage">
+            <canvas id="world-map" role="img" aria-labelledby="map-title map-indicator" aria-describedby="map-coverage"></canvas>
+            <div class="map-tooltip" id="map-tooltip" aria-hidden="true" hidden></div>
+            <p class="map-loading" id="map-loading" role="status" hidden></p>
+          </div>
+          <figcaption class="map-footer">
+            <div class="map-legend" id="map-legend">
+              <div class="map-legend-scale">
+                <div id="map-gradient" class="map-gradient" aria-hidden="true"></div>
+                <div id="map-ticks" class="map-ticks"></div>
+              </div>
+              <span class="map-no-value">공개값 없음</span>
+            </div>
+            <div class="map-notes"><span id="map-coverage"></span><span>지도에서 경제권을 선택하면 아래 비교표에 반영됩니다.</span></div>
+            <span class="map-selection" id="map-selection" aria-live="polite"></span>
+            <a class="map-credit" href="https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-details/">지도 경계 · Natural Earth 1:50m ↗</a>
+          </figcaption>
+        </figure>
 
         <div class="grid">
           <section class="card" aria-labelledby="top-title">
@@ -131,6 +173,7 @@
           <p>국제 물류 종사자가 통관, 인프라, 국제운송 주선, 물류 서비스, 추적, 정시성을 1–5점으로 평가했습니다. 조사 판본은 2007, 2010, 2012, 2014, 2016, 2018, 2023년입니다.</p>
           <p>종합점수는 주성분분석으로 산출됩니다. 순위를 비교할 때는 점수 차이와 신뢰구간을 함께 살펴보세요. 두 LPI의 2023년 자료는 서로 다른 측정값입니다.</p>
           <ul>
+            <li><a href="https://lpi.worldbank.org/en/resources/lpi-publications">세계은행 공식 설문지 및 보고서 ↗</a></li>
             <li><a href="https://data360.worldbank.org/en/dataset/WB_LPI">World Bank Data360 · WB_LPI ↗</a></li>
             <li><a href="https://datacatalog.worldbank.org/search/dataset/0038649/logistics-performance-index">세계은행 데이터 카탈로그 및 일괄 다운로드 ↗</a></li>
             <li><a href="https://lpi.worldbank.org/sites/default/files/2023-04/LPI_2023_report.pdf#page=46">2023 보고서 부록 1 · 공식 순위 및 신뢰구간 ↗</a></li>

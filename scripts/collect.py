@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Snapshot public World Bank LPI datasets and their source metadata."""
 
+import argparse
 import hashlib
 import io
 import json
@@ -46,6 +47,21 @@ def json_bytes(data):
     return (json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
 
 
+def view_bytes(dataset, snapshot):
+    """Keep the dimensions required by the dashboard's country-level explorer."""
+    raw = json.loads(snapshot)
+    columns = {field: index for index, field in enumerate(raw["fields"])}
+    fields = ["INDICATOR", "REF_AREA", "TIME_PERIOD", "OBS_VALUE", "UNIT_MEASURE", "UNIT_MULT"]
+    fields += ["METRIC"] if dataset == "WB_LPI_20" else ["COMP_BREAKDOWN_1", "COMP_BREAKDOWN_2"]
+    indices = [columns[field] for field in fields]
+    rows = []
+    for row in raw["rows"]:
+        if dataset == "WB_LPI" and row[columns["INDICATOR"]] == "LPI_OVR" and row[columns["COMP_BREAKDOWN_1"]] != "_T":
+            continue  # The six components also appear as their own indicators.
+        rows.append([row[index] for index in indices])
+    return json_bytes({"sourceSha256": hashlib.sha256(snapshot).hexdigest(), "fields": fields, "rows": rows})
+
+
 def fetch_dataset(dataset, expected_indicators, expected_years):
     endpoint = f"{API}/data?{urlencode({'DATABASE_ID': dataset})}"
     rows, seen = [], set()
@@ -81,7 +97,9 @@ def main():
     for dataset, (expected_indicators, expected_years) in DATASETS.items():
         try:
             snapshot, summary = fetch_dataset(dataset, expected_indicators, expected_years)
+            view = view_bytes(dataset, snapshot)
             save(SITE / f"{dataset}.json", snapshot)
+            save(SITE / f"{dataset}-view.json", view)
             manifests[dataset] = summary
             print(f"{dataset}: {summary['rows']} rows, {summary['areaCodes']} area codes, {len(summary['indicators'])} indicators", flush=True)
         except (HTTPError, URLError, TimeoutError, ValueError, KeyError, TypeError) as error:
@@ -128,4 +146,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--build-views", action="store_true", help="Build explorer files from the saved snapshots without network access.")
+    if parser.parse_args().build_views:
+        for dataset in DATASETS:
+            snapshot = (SITE / f"{dataset}.json").read_bytes()
+            save(SITE / f"{dataset}-view.json", view_bytes(dataset, snapshot))
+    else:
+        main()

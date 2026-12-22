@@ -31,8 +31,12 @@ jobs:
         if: always()
         run: |
           url='https://trade-data-lab.github.io/WB_LPI/'
-          response=$(curl --location --silent --show-error --fail --max-time 25 --output /tmp/wb-lpi-pages.html --write-out '%{http_code}' "$url")
+          for attempt in {1..18}; do
+            response=$(curl --location --silent --show-error --max-time 15 --output /tmp/wb-lpi-pages.html --write-out '%{http_code}' "${url}?verify=${GITHUB_SHA}-${attempt}")
+            if [ "$response" = 200 ] && cmp -s /tmp/wb-lpi-pages.html docs/index.html; then break; fi
+            sleep 5
+          done
           echo "GitHub Pages HTTP status: $response"
-          grep -Fq '세계은행 물류성과 대시보드' /tmp/wb-lpi-pages.html
+          cmp -s /tmp/wb-lpi-pages.html docs/index.html
           curl --location --silent --show-error --fail --max-time 25 "${url}data/manifest.json" | python3 -c 'import json, sys; data = json.load(sys.stdin); print({key: info["rows"] for key, info in data.items()})'
-          node scripts/check_dashboard.cjs "$url"
+          node scripts/check_dashboard.cjs "${url}?verify=${GITHUB_SHA}"
